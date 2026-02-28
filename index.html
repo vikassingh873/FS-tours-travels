@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FS Tours & Travels</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial;
+    background:#f4f4f4;
+}
+
+header{
+    background:#0d47a1;
+    color:white;
+    padding:20px;
+    text-align:center;
+}
+
+.container{
+    width:90%;
+    margin:auto;
+    padding:20px;
+}
+
+.card{
+    background:white;
+    padding:20px;
+    margin:20px;
+    border-radius:10px;
+    box-shadow:0px 0px 10px rgba(0,0,0,0.1);
+}
+
+h2{
+    color:#0d47a1;
+}
+
+input, select{
+    width:100%;
+    padding:10px;
+    margin-top:10px;
+    margin-bottom:10px;
+    border-radius:5px;
+    border:1px solid #ccc;
+}
+
+button{
+    background:#25D366;
+    color:white;
+    border:none;
+    padding:12px;
+    width:100%;
+    font-size:16px;
+    border-radius:5px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#128C7E;
+}
+
+.vehicles{
+    display:flex;
+    gap:20px;
+    flex-wrap:wrap;
+    justify-content:center;
+}
+
+.vehicle{
+    width:300px;
+    text-align:center;
+}
+
+.vehicle img{
+    width:100%;
+    height:200px;
+    object-fit:cover;
+    border-radius:10px;
+}
+
+.car-container{
+    position:relative;
+}
+
+/* Blur plate */
+.plate-blur{
+    position:absolute;
+    bottom:15px;
+    left:50%;
+    transform:translateX(-50%);
+    width:120px;
+    height:30px;
+    background:white;
+    filter:blur(6px);
+    border-radius:5px;
+}
+
+footer{
+    background:#0d47a1;
+    color:white;
+    text-align:center;
+    padding:10px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>FS Tours & Travels</h1>
+<p>Owner: Faisal Shaikh</p>
+<p>📞 7021193092</p>
+<p>Mumbai | Outstation | Airport Pickup & Drop</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h2>Our Vehicles (T Permit)</h2>
+
+<div class="vehicles">
+
+<div class="vehicle">
+    <div class="car-container">
+        <img src="https://images.unsplash.com/photo-1619767886558-efdc259cde1a?q=80&w=800">
+        <div class="plate-blur"></div>
+    </div>
+    <h3>Sedan</h3>
+    <p>₹20 / KM</p>
+    <p>T Permit</p>
+</div>
+
+<div class="vehicle">
+    <div class="car-container">
+        <img src="https://images.unsplash.com/photo-1551830820-330a71b99659?q=80&w=800">
+        <div class="plate-blur"></div>
+    </div>
+    <h3>SUV</h3>
+    <p>₹25 / KM</p>
+    <p>T Permit</p>
+</div>
+
+</div>
+</div>
+
+<div class="card">
+<h2>Services</h2>
+<ul>
+<li>All Types of Vehicles Available</li>
+<li>Mumbai Local</li>
+<li>Outstation Trips</li>
+<li>Airport Pickup & Drop</li>
+<li>T Permit Vehicles</li>
+</ul>
+</div>
+
+<div class="card">
+<h2>Customer Inquiry</h2>
+
+<input type="text" id="name" placeholder="Customer Name">
+<input type="text" id="mobile" placeholder="Mobile Number">
+
+<input type="text" id="pickup" placeholder="Pickup Address">
+<input type="text" id="drop" placeholder="Drop Address">
+
+<select id="vehicle">
+<option value="Sedan">Sedan (₹20/km)</option>
+<option value="SUV">SUV (₹25/km)</option>
+</select>
+
+<button onclick="calculateDistance()">Calculate KM</button>
+
+<input type="text" id="km" placeholder="Total KM" readonly>
+<input type="text" id="price" placeholder="Total Price" readonly>
+
+<button onclick="sendWhatsApp()">Send Inquiry on WhatsApp</button>
+
+</div>
+
+</div>
+
+<footer>
+FS Tours & Travels | Mumbai & Outstation Service
+</footer>
+
+<script>
+
+let totalKM = 0;
+
+// Convert address to coordinates
+async function getCoordinates(address) {
+
+    let fullAddress = address + ", Mumbai, India";
+
+    let url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(fullAddress)}`;
+
+    let response = await fetch(url);
+    let data = await response.json();
+
+    if(data.length === 0){
+        alert("Location not found. Try full address.");
+        return null;
+    }
+
+    return {
+        lat: data[0].lat,
+        lon: data[0].lon
+    };
+}
+
+// Calculate Distance
+async function calculateDistance(){
+
+    let pickup = document.getElementById("pickup").value;
+    let drop = document.getElementById("drop").value;
+
+    if(pickup=="" || drop==""){
+        alert("Enter pickup and drop location");
+        return;
+    }
+
+    document.getElementById("km").value = "Calculating...";
+
+    let pickupCoord = await getCoordinates(pickup);
+    let dropCoord = await getCoordinates(drop);
+
+    if(!pickupCoord || !dropCoord){
+        return;
+    }
+
+    let url = `https://router.project-osrm.org/route/v1/driving/${pickupCoord.lon},${pickupCoord.lat};${dropCoord.lon},${dropCoord.lat}?overview=false`;
+
+    let response = await fetch(url);
+    let data = await response.json();
+
+    totalKM = data.routes[0].distance / 1000;
+
+    document.getElementById("km").value = totalKM.toFixed(2) + " KM";
+
+    calculatePrice();
+}
+
+// Price
+function calculatePrice(){
+    let vehicle = document.getElementById("vehicle").value;
+    let rate = vehicle === "SUV" ? 25 : 20;
+    let price = totalKM * rate;
+    document.getElementById("price").value = "₹ " + price.toFixed(2);
+}
+
+// WhatsApp
+function sendWhatsApp(){
+
+let name = document.getElementById("name").value;
+let mobile = document.getElementById("mobile").value;
+let pickup = document.getElementById("pickup").value;
+let drop = document.getElementById("drop").value;
+let km = document.getElementById("km").value;
+let price = document.getElementById("price").value;
+let vehicle = document.getElementById("vehicle").value;
+
+if(name=="" || mobile=="" || pickup=="" || drop==""){
+alert("Please fill all details");
+return;
+}
+
+let message =
+"FS Tours & Travels Inquiry\n\n" +
+"Name: " + name + "\n" +
+"Mobile: " + mobile + "\n" +
+"Pickup: " + pickup + "\n" +
+"Drop: " + drop + "\n" +
+"Vehicle: " + vehicle + "\n" +
+"Distance: " + km + "\n" +
+"Price: " + price;
+
+let url = "https://wa.me/917021193092?text=" + encodeURIComponent(message);
+
+window.open(url, "_blank");
+
+}
+
+</script>
+
+</body>
+</html>
